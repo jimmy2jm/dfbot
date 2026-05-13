@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>小麦教练 - AI助手对话原型</title>
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+:root {
+  --primary: #FF6A00;
+  --primary-light: #FFF3E8;
+  --bg: #0D0D0D;
+  --bg-chat: #1A1A1A;
+  --bg-card: #242424;
+  --bg-input: #2A2A2A;
+  --text: #FFFFFF;
+  --text-secondary: #999999;
+  --text-tertiary: #666666;
+  --border: #333333;
+  --user-bubble: #FF6A00;
+  --ai-bubble: #242424;
+  --success: #4CAF50;
+  --error: #FF4444;
+  --radius: 16px;
+  --radius-sm: 10px;
+  --radius-xs: 6px;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'PingFang SC', 'Helvetica Neue', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* === Layout === */
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-width: 430px;
+  margin: 0 auto;
+  position: relative;
+  background: var(--bg-chat);
+}
+
+/* === Header === */
+.header {
+  display: flex;
+  align-items: center;
+  padding: 12px 16px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  position: relative;
+  z-index: 10;
+  min-height: 56px;
+}
+
+.header-back {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border-radius: 50%;
+  transition: background 0.2s;
+}
+
+.header-back:hover {
+  background: var(--bg-card);
+}
+
+.header-back svg {
+  width: 20px;
+  height: 20px;
+  fill: var(--text);
+}
+
+.header-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: 8px;
+  flex: 1;
+}
+
+.header-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #FF6A00, #FF9500);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.header-name {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.header-status {
+  font-size: 11px;
+  color: var(--text-secondary);
+  margin-top: 1px;
+}
+
+.header-more {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border-radius: 50%;
+  transition: background 0.2s;
+}
+
+.header-more:hover {
+  background: var(--bg-card);
+}
+
+/* === Chat Area === */
+.chat-area {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+}
+
+.chat-area::-webkit-scrollbar {
+  width: 4px;
+}
+
+.chat-area::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 2px;
+}
+
+/* === Welcome Section === */
+.welcome-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px 0 16px;
+  animation: fadeIn 0.4s ease;
+}
+
+.welcome-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #FF6A00, #FF9500);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  margin-bottom: 12px;
+  box-shadow: 0 4px 20px rgba(255, 106, 0, 0.3);
+}
+
+.welcome-text {
+  font-size: 15px;
+  color: var(--text-secondary);
+  text-align: center;
+  line-height: 1.5;
+  max-width: 280px;
+  margin-bottom: 24px;
+}
+
+.welcome-text strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* === Guide Cards === */
+.guide-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+  padding: 0 4px;
+}
+
+.guide-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 14px 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.guide-card:hover {
+  border-color: var(--primary);
+  background: rgba(255, 106, 0, 0.05);
+  transform: translateY(-1px);
+}
+
+.guide-card:active {
+  transform: translateY(0);
+}
+
+.guide-card-icon {
+  font-size: 20px;
+}
+
+.guide-card-text {
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.4;
+}
+
+/* === Messages === */
+.message {
+  display: flex;
+  margin-bottom: 16px;
+  animation: messageIn 0.3s ease;
+}
+
+.message-user {
+  justify-content: flex-end;
+}
+
+.message-ai {
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+.message-ai-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #FF6A00, #FF9500);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.bubble {
+  max-width: 80%;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  font-size: 14px;
+  line-height: 1.6;
+  word-break: break-word;
+}
+
+.bubble-user {
+  background: var(--user-bubble);
+  color: white;
+  border-bottom-right-radius: 4px;
+}
+
+.bubble-ai {
+  background: var(--ai-bubble);
+  border: 1px solid var(--border);
+  border-bottom-left-radius: 4px;
+  color: var(--text);
+}
+
+.bubble-ai strong {
+  color: var(--primary);
+}
+
+.bubble-ai ul, .bubble-ai ol {
+  padding-left: 18px;
+  margin: 6px 0;
+}
+
+.bubble-ai li {
+  margin: 4px 0;
+}
+
+/* === Thinking Animation === */
+.thinking {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 16px;
+}
+
+.thinking-dots {
+  display: flex;
+  gap: 4px;
+}
+
+.thinking-dot {
+  width: 6px;
+  height: 6px;
+  background: var(--primary);
+  border-radius: 50%;
+  animation: bounce 1.4s infinite;
+}
+
+.thinking-dot:nth-child(2) { animation-delay: 0.2s; }
+.thinking-dot:nth-child(3) { animation-delay: 0.4s; }
+
+.thinking-text {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+/* === Card Components === */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  margin-top: 10px;
+  overflow: hidden;
+  max-width: 100%;
+}
+
+.card-header {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.card-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.card-badge {
+  font-size: 11px;
+  background: rgba(255, 106, 0, 0.15);
+  color: var(--primary);
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+
+.card-tags {
+  display: flex;
+  gap: 6px;
+  padding: 10px 14px 6px;
+  flex-wrap: wrap;
+}
+
+.card-tag {
+  font-size: 11px;
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  padding: 3px 8px;
+  border-radius: 4px;
+}
+
+.card-body {
+  padding: 10px 14px;
+}
+
+.card-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 0;
+  font-size: 13px;
+  border-bottom: 1px solid rgba(51, 51, 51, 0.5);
+}
+
+.card-row:last-child {
+  border-bottom: none;
+}
+
+.card-row-label {
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.card-row-value {
+  color: var(--text);
+  text-align: right;
+}
+
+.card-footer {
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.card-cost {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.card-btn {
+  font-size: 12px;
+  background: var(--primary);
+  color: white;
+  border: none;
+  padding: 6px 12px;
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.card-btn:hover {
+  opacity: 0.9;
+}
+
+.card-btn:active {
+  opacity: 0.7;
+}
+
+.card-source {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  padding: 6px 14px 10px;
+}
+
+/* === Quick Replies === */
+.quick-replies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  padding-left: 36px;
+  animation: fadeInUp 0.3s ease;
+}
+
+.quick-reply {
+  font-size: 12px;
+  color: var(--primary);
+  background: rgba(255, 106, 0, 0.08);
+  border: 1px solid rgba(255, 106, 0, 0.3);
+  padding: 7px 12px;
+  border-radius: 16px;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.quick-reply:hover {
+  background: rgba(255, 106, 0, 0.15);
+  border-color: var(--primary);
+}
+
+.quick-reply:active {
+  transform: scale(0.96);
+}
+
+/* === Feedback === */
+.feedback {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  padding-left: 36px;
+  animation: fadeIn 0.3s ease 0.5s both;
+}
+
+.feedback-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 4px;
+  transition: all 0.2s;
+  border: none;
+  background: none;
+}
+
+.feedback-btn:hover {
+  color: var(--text-secondary);
+  background: var(--bg-card);
+}
+
+.feedback-btn.active-like {
+  color: var(--success);
+}
+
+.feedback-btn.active-dislike {
+  color: var(--error);
+}
+
+/* === Recommended Questions (above input) === */
+.recommend-bar {
+  padding: 8px 16px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.recommend-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.recommend-chip {
+  font-size: 12px;
+  color: var(--text-secondary);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  padding: 7px 12px;
+  border-radius: 16px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 0.2s;
+}
+
+.recommend-chip:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+/* === Input Area === */
+.input-area {
+  padding: 10px 12px;
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+}
+
+.input-wrapper {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  background: var(--bg-input);
+  border-radius: 22px;
+  padding: 6px 6px 6px 16px;
+  border: 1px solid var(--border);
+  transition: border-color 0.2s;
+}
+
+.input-wrapper:focus-within {
+  border-color: var(--primary);
+}
+
+.input-field {
+  flex: 1;
+  background: none;
+  border: none;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+  resize: none;
+  outline: none;
+  max-height: 100px;
+  min-height: 22px;
+  padding: 4px 0;
+  font-family: inherit;
+}
+
+.input-field::placeholder {
+  color: var(--text-tertiary);
+}
+
+.send-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--text-tertiary);
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+
+.send-btn.active {
+  background: var(--primary);
+}
+
+.send-btn svg {
+  width: 16px;
+  height: 16px;
+  fill: white;
+}
+
+.send-btn.stop-btn {
+  background: var(--error);
+}
+
+/* === Toast === */
+.toast {
+  position: fixed;
+  top: 80px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-20px);
+  background: rgba(0, 0, 0, 0.85);
+  color: white;
+  padding: 10px 20px;
+  border-radius: 20px;
+  font-size: 13px;
+  opacity: 0;
+  transition: all 0.3s ease;
+  pointer-events: none;
+  z-index: 100;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* === Scroll to bottom === */
+.scroll-bottom {
+  position: absolute;
+  bottom: 130px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 12px;
+  padding: 6px 14px;
+  border-radius: 16px;
+  cursor: pointer;
+  display: none;
+  align-items: center;
+  gap: 4px;
+  z-index: 10;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+}
+
+.scroll-bottom.show {
+  display: flex;
+}
+
+/* === Error State === */
+.error-bubble {
+  background: rgba(255, 68, 68, 0.1);
+  border: 1px solid rgba(255, 68, 68, 0.3);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.error-icon {
+  color: var(--error);
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.error-text {
+  font-size: 13px;
+  color: var(--text-secondary);
+  flex: 1;
+}
+
+.retry-btn {
+  font-size: 12px;
+  color: var(--primary);
+  background: none;
+  border: 1px solid var(--primary);
+  padding: 5px 12px;
+  border-radius: 14px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s;
+}
+
+.retry-btn:hover {
+  background: rgba(255, 106, 0, 0.1);
+}
+
+/* === Animations === */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes messageIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes bounce {
+  0%, 60%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-4px); }
+}
+
+/* === Streaming cursor === */
+.streaming-cursor {
+  display: inline-block;
+  width: 2px;
+  height: 14px;
+  background: var(--primary);
+  margin-left: 2px;
+  animation: blink 0.8s infinite;
+  vertical-align: middle;
+}
+
+@keyframes blink {
+  0%, 50% { opacity: 1; }
+  51%, 100% { opacity: 0; }
+}
+
+/* === Demo Controls === */
+.demo-controls {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 430px;
+  width: 100%;
+  z-index: 1000;
+  background: rgba(13, 13, 13, 0.95);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--primary);
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.demo-controls::-webkit-scrollbar { display: none; }
+
+.demo-btn {
+  font-size: 11px;
+  padding: 5px 10px;
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s;
+}
+
+.demo-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.demo-label {
+  font-size: 10px;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+  padding-right: 4px;
+}
+
+.demo-divider {
+  width: 1px;
+  height: 20px;
+  background: var(--border);
+  flex-shrink: 0;
+}
+
+/* Hide demo bar for screenshots */
+.app { padding-top: 40px; }
+
+/* === Responsive === */
+@media (min-width: 431px) {
+  .app {
+    border-left: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+  }
+}
+
+/* === Skeleton loading === */
+.skeleton {
+  background: linear-gradient(90deg, var(--bg-card) 25%, #2a2a2a 50%, var(--bg-card) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+  border-radius: 4px;
+}
+
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.skeleton-card {
+  height: 160px;
+  margin-top: 10px;
+  border-radius: var(--radius-sm);
+}
+
+/* === Stopped marker === */
+.stopped-marker {
+  font-size: 12px;
+  color: var(--text-tertiary);
+  font-style: italic;
+  margin-top: 4px;
+}
+</style>
+</head>
+<body>
+
+<!-- Demo Control Bar -->
+<div class="demo-controls">
+  <span class="demo-label">演示:</span>
+  <button class="demo-btn" onclick="showWelcome()">初始态</button>
+  <button class="demo-btn" onclick="demoGuideClick()">点击引导</button>
+  <button class="demo-btn" onclick="demoConversation()">完整对话</button>
+  <div class="demo-divider"></div>
+  <button class="demo-btn" onclick="demoStreaming()">流式输出</button>
+  <button class="demo-btn" onclick="demoInterrupt()">打断生成</button>
+  <button class="demo-btn" onclick="demoError()">失败重试</button>
+  <button class="demo-btn" onclick="demoCardLoading()">卡片加载</button>
+</div>
+
+<div class="app">
+  <!-- Header -->
+  <div class="header">
+    <div class="header-back">
+      <svg viewBox="0 0 24 24"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+    </div>
+    <div class="header-info">
+      <div class="header-avatar">🌾</div>
+      <div>
+        <div class="header-name">小麦教练</div>
+        <div class="header-status">AI游戏助手 · 在线</div>
+      </div>
+    </div>
+    <div class="header-more">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="#999"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+    </div>
+  </div>
+
+  <!-- Chat Area -->
+  <div class="chat-area" id="chatArea">
+    <!-- Content injected by JS -->
+  </div>
+
+  <!-- Scroll to bottom -->
+  <div class="scroll-bottom" id="scrollBtn" onclick="scrollToBottom()">
+    ↓ 新消息
+  </div>
+
+  <!-- Recommend bar (above input) -->
+  <div class="recommend-bar" id="recommendBar" style="display:none;">
+    <div class="recommend-chip" onclick="sendQuick('推荐一把好用的步枪')">推荐一把好用的步枪</div>
+    <div class="recommend-chip" onclick="sendQuick('烽火地带怎么玩')">烽火地带怎么玩</div>
+    <div class="recommend-chip" onclick="sendQuick('新赛季有什么变化')">新赛季有什么变化</div>
+  </div>
+
+  <!-- Input Area -->
+  <div class="input-area">
+    <div class="input-wrapper">
+      <textarea class="input-field" id="inputField" placeholder="输入你的问题..." rows="1" oninput="autoResize(this); toggleSend()"></textarea>
+      <button class="send-btn" id="sendBtn" onclick="handleSend()">
+        <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+const chatArea = document.getElementById('chatArea');
+const inputField = document.getElementById('inputField');
+const sendBtn = document.getElementById('sendBtn');
+const recommendBar = document.getElementById('recommendBar');
+const toast = document.getElementById('toast');
+const scrollBtn = document.getElementById('scrollBtn');
+
+let isStreaming = false;
+let streamInterval = null;
+
+// === Utility Functions ===
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 100) + 'px';
+}
+
+function toggleSend() {
+  if (inputField.value.trim()) {
+    sendBtn.classList.add('active');
+  } else {
+    sendBtn.classList.remove('active');
+  }
+}
+
+function scrollToBottom() {
+  chatArea.scrollTo({ top: chatArea.scrollHeight, behavior: 'smooth' });
+}
+
+function showToast(text) {
+  toast.textContent = text;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2000);
+}
+
+// === Template Generators ===
+function welcomeHTML() {
+  return `
+    <div class="welcome-section" id="welcomeSection">
+      <div class="welcome-avatar">🌾</div>
+      <div class="welcome-text">
+        <strong>我是小麦，你的三角洲行动AI助手</strong><br>
+        有什么游戏上的问题尽管问我～
+      </div>
+      <div class="guide-cards">
+        <div class="guide-card" onclick="sendQuick('帮我推荐改枪方案')">
+          <div class="guide-card-icon">🔫</div>
+          <div class="guide-card-text">帮我推荐改枪方案</div>
+        </div>
+        <div class="guide-card" onclick="sendQuick('地图怎么跑')">
+          <div class="guide-card-icon">🗺️</div>
+          <div class="guide-card-text">地图攻略</div>
+        </div>
+        <div class="guide-card" onclick="sendQuick('帮我配一套装备')">
+          <div class="guide-card-icon">🎒</div>
+          <div class="guide-card-text">帮我配装备</div>
+        </div>
+        <div class="guide-card" onclick="sendQuick('我是新手，怎么开始')">
+          <div class="guide-card-icon">🆕</div>
+          <div class="guide-card-text">新手入门</div>
+        </div>
+        <div class="guide-card" onclick="sendQuick('最近有什么新变化')">
+          <div class="guide-card-icon">🔥</div>
+          <div class="guide-card-text">当前热门</div>
+        </div>
+        <div class="guide-card" onclick="sendQuick('')" style="border-style:dashed;">
+          <div class="guide-card-icon">💬</div>
+          <div class="guide-card-text">随便问问</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function userBubbleHTML(text) {
+  return `
+    <div class="message message-user">
+      <div class="bubble bubble-user">${text}</div>
+    </div>
+  `;
+}
+
+function aiBubbleHTML(text, options = {}) {
+  const { showFeedback = true, showCard = false, cardHTML = '', quickReplies = [], stopped = false } = options;
+
+  let html = `<div class="message message-ai">
+    <div class="message-ai-avatar">🌾</div>
+    <div style="flex:1;min-width:0;">
+      <div class="bubble bubble-ai">${text}${stopped ? '<div class="stopped-marker">[已停止]</div>' : ''}</div>`;
+
+  if (cardHTML) html += cardHTML;
+
+  if (showFeedback && !stopped) {
+    html += `<div class="feedback">
+      <button class="feedback-btn" onclick="this.classList.toggle('active-like'); showToast('感谢反馈')">👍</button>
+      <button class="feedback-btn" onclick="this.classList.toggle('active-dislike'); showToast('反馈已提交')">👎</button>
+    </div>`;
+  }
+
+  if (quickReplies.length > 0) {
+    html += `<div class="quick-replies">`;
+    quickReplies.forEach(q => {
+      html += `<div class="quick-reply" onclick="sendQuick('${q}')">${q}</div>`;
+    });
+    html += `</div>`;
+  }
+
+  html += `</div></div>`;
+  return html;
+}
+
+function thinkingHTML() {
+  return `
+    <div class="message message-ai" id="thinkingMsg">
+      <div class="message-ai-avatar">🌾</div>
+      <div class="thinking">
+        <div class="thinking-dots">
+          <div class="thinking-dot"></div>
+          <div class="thinking-dot"></div>
+          <div class="thinking-dot"></div>
+        </div>
+        <span class="thinking-text">小麦正在思考...</span>
+      </div>
+    </div>
+  `;
+}
+
+function gunBuildCardHTML() {
+  return `
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">M4 烽火低预算稳枪版</div>
+        <div class="card-badge">改枪方案</div>
+      </div>
+      <div class="card-tags">
+        <span class="card-tag">烽火地带</span>
+        <span class="card-tag">低预算</span>
+        <span class="card-tag">新手友好</span>
+      </div>
+      <div class="card-body">
+        <div class="card-row"><span class="card-row-label">枪口</span><span class="card-row-value">战术补偿器</span></div>
+        <div class="card-row"><span class="card-row-label">握把</span><span class="card-row-value">RVG 垂直握把</span></div>
+        <div class="card-row"><span class="card-row-label">枪托</span><span class="card-row-value">标准伸缩托</span></div>
+        <div class="card-row"><span class="card-row-label">弹匣</span><span class="card-row-value">30发标准弹匣</span></div>
+        <div class="card-row"><span class="card-row-label">瞄具</span><span class="card-row-value">全息瞄准镜</span></div>
+      </div>
+      <div class="card-footer">
+        <div class="card-cost">≈ 8万 哈夫币</div>
+        <button class="card-btn" onclick="showToast('已复制改枪码')">📋 复制改枪码</button>
+      </div>
+      <div class="card-source">来源：社区 @改枪大师 · 操控+15 后坐力-18</div>
+    </div>
+  `;
+}
+
+function aiQuickOptionsHTML(question, options) {
+  let html = `<div class="message message-ai">
+    <div class="message-ai-avatar">🌾</div>
+    <div style="flex:1;min-width:0;">
+      <div class="bubble bubble-ai">${question}</div>
+      <div class="quick-replies" style="margin-top:8px;">`;
+  options.forEach(opt => {
+    html += `<div class="quick-reply" onclick="sendQuick('${opt}')">${opt}</div>`;
+  });
+  html += `</div></div></div>`;
+  return html;
+}
+
+function errorBubbleHTML() {
+  return `
+    <div class="message message-ai">
+      <div class="message-ai-avatar">🌾</div>
+      <div style="flex:1;min-width:0;">
+        <div class="error-bubble">
+          <span class="error-icon">⚠️</span>
+          <span class="error-text">抱歉，刚才卡了一下，再问我一次试试？</span>
+          <button class="retry-btn" onclick="demoRetry()">重试</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function skeletonCardHTML() {
+  return `<div class="skeleton skeleton-card" id="skeletonCard"></div>`;
+}
+
+// === Actions ===
+function handleSend() {
+  const text = inputField.value.trim();
+  if (!text && !isStreaming) return;
+
+  if (isStreaming) {
+    // Stop generation
+    stopStreaming();
+    return;
+  }
+
+  sendMessage(text);
+}
+
+function sendMessage(text) {
+  // Remove welcome section
+  const welcome = document.getElementById('welcomeSection');
+  if (welcome) welcome.style.display = 'none';
+
+  // Add user bubble
+  chatArea.innerHTML += userBubbleHTML(text);
+  inputField.value = '';
+  inputField.style.height = 'auto';
+  toggleSend();
+  recommendBar.style.display = 'none';
+  scrollToBottom();
+}
+
+function sendQuick(text) {
+  if (text === '') {
+    inputField.focus();
+    return;
+  }
+  inputField.value = text;
+  handleSend();
+}
+
+function stopStreaming() {
+  isStreaming = false;
+  if (streamInterval) {
+    clearInterval(streamInterval);
+    streamInterval = null;
+  }
+  // Remove cursor, add stopped marker
+  const cursor = document.querySelector('.streaming-cursor');
+  if (cursor) cursor.remove();
+  const streamBubble = document.getElementById('streamBubble');
+  if (streamBubble) {
+    streamBubble.innerHTML += '<div class="stopped-marker">[已停止]</div>';
+  }
+  // Reset send button
+  sendBtn.classList.remove('stop-btn');
+  sendBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>';
+  const thinking = document.getElementById('thinkingMsg');
+  if (thinking) thinking.remove();
+}
+
+// === Demo Scenarios ===
+function showWelcome() {
+  chatArea.innerHTML = welcomeHTML();
+  recommendBar.style.display = 'flex';
+  stopStreaming();
+}
+
+function demoGuideClick() {
+  chatArea.innerHTML = '';
+  chatArea.innerHTML += userBubbleHTML('帮我推荐改枪方案');
+  recommendBar.style.display = 'none';
+
+  setTimeout(() => {
+    chatArea.innerHTML += aiQuickOptionsHTML(
+      '好的～你想改哪把枪呢？或者告诉我你的需求，我来帮你选枪也行 😄',
+      ['M4', 'SR3M', 'HK416', '帮我选一把']
+    );
+    scrollToBottom();
+  }, 800);
+}
+
+function demoConversation() {
+  chatArea.innerHTML = '';
+  recommendBar.style.display = 'none';
+
+  // Full conversation flow
+  const steps = [
+    { delay: 0, html: userBubbleHTML('帮我推荐改枪方案') },
+    { delay: 400, html: aiQuickOptionsHTML('好的～你想改哪把枪呢？或者告诉我你的需求，我来帮你选枪也行 😄', ['M4', 'SR3M', 'HK416', '帮我选一把']) },
+    { delay: 1000, html: userBubbleHTML('M4') },
+    { delay: 1400, html: aiQuickOptionsHTML('M4好枪！你主要在什么模式用？烽火地带和全面战场的改法会有点不一样', ['烽火地带', '全面战场', '都会玩']) },
+    { delay: 2000, html: userBubbleHTML('烽火地带') },
+    { delay: 2400, html: aiQuickOptionsHTML('预算大概多少？还是不太在意预算？', ['越便宜越好', '10万以内', '不限预算']) },
+    { delay: 3000, html: userBubbleHTML('越便宜越好') },
+    { delay: 3400, html: aiBubbleHTML(
+      'M4烽火低预算的话，核心就是堆操控和后坐力。给你推荐一套性价比最高的方案👇<br><br>这套的好处是<strong>便宜、稳、新手也好上手</strong>。枪口和握把是最值得花钱的两个位置，其他有钱再慢慢升级就行。',
+      {
+        showCard: true,
+        cardHTML: gunBuildCardHTML(),
+        quickReplies: ['有没有更便宜的版本？', '烽火近战怎么改？', 'M4配什么弹药好？']
+      }
+    )},
+  ];
+
+  steps.forEach(step => {
+    setTimeout(() => {
+      chatArea.innerHTML += step.html;
+      scrollToBottom();
+    }, step.delay);
+  });
+}
+
+function demoStreaming() {
+  chatArea.innerHTML = '';
+  recommendBar.style.display = 'none';
+  chatArea.innerHTML += userBubbleHTML('M4怎么改比较稳');
+
+  setTimeout(() => {
+    chatArea.innerHTML += thinkingHTML();
+    scrollToBottom();
+  }, 300);
+
+  setTimeout(() => {
+    const thinking = document.getElementById('thinkingMsg');
+    if (thinking) thinking.remove();
+
+    // Start streaming
+    isStreaming = true;
+    sendBtn.classList.add('stop-btn');
+    sendBtn.innerHTML = '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+
+    const fullText = 'M4想压枪稳的话，核心就是堆操控和后坐力。新手最推荐先换枪口和握把，这两个位置性价比最高。给你推荐一套低预算方案👇';
+    let index = 0;
+
+    chatArea.innerHTML += `
+      <div class="message message-ai">
+        <div class="message-ai-avatar">🌾</div>
+        <div style="flex:1;min-width:0;">
+          <div class="bubble bubble-ai" id="streamBubble"><span class="streaming-cursor"></span></div>
+        </div>
+      </div>
+    `;
+
+    const streamBubble = document.getElementById('streamBubble');
+
+    streamInterval = setInterval(() => {
+      if (index < fullText.length && isStreaming) {
+        const cursor = streamBubble.querySelector('.streaming-cursor');
+        const chunk = fullText.substring(index, index + 2);
+        if (cursor) {
+          cursor.insertAdjacentText('beforebegin', chunk);
+        }
+        index += 2;
+        scrollToBottom();
+      } else if (index >= fullText.length) {
+        // Done
+        clearInterval(streamInterval);
+        isStreaming = false;
+        const cursor = streamBubble.querySelector('.streaming-cursor');
+        if (cursor) cursor.remove();
+        sendBtn.classList.remove('stop-btn');
+        sendBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>';
+
+        // Show card after text done
+        setTimeout(() => {
+          streamBubble.parentElement.innerHTML += gunBuildCardHTML();
+          setTimeout(() => {
+            streamBubble.parentElement.innerHTML += `
+              <div class="feedback">
+                <button class="feedback-btn" onclick="this.classList.toggle('active-like'); showToast('感谢反馈')">👍</button>
+                <button class="feedback-btn" onclick="this.classList.toggle('active-dislike'); showToast('反馈已提交')">👎</button>
+              </div>
+              <div class="quick-replies">
+                <div class="quick-reply" onclick="sendQuick('有没有更便宜的版本？')">有没有更便宜的版本？</div>
+                <div class="quick-reply" onclick="sendQuick('烽火近战怎么改？')">烽火近战怎么改？</div>
+              </div>
+            `;
+            scrollToBottom();
+          }, 300);
+          scrollToBottom();
+        }, 400);
+      }
+    }, 50);
+
+    scrollToBottom();
+  }, 1500);
+}
+
+function demoInterrupt() {
+  chatArea.innerHTML = '';
+  recommendBar.style.display = 'none';
+  chatArea.innerHTML += userBubbleHTML('新手应该怎么入门');
+
+  setTimeout(() => {
+    // Start streaming
+    isStreaming = true;
+    sendBtn.classList.add('stop-btn');
+    sendBtn.innerHTML = '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+
+    const partialText = '新手刚入坑的话，建议按这个顺序来：首先熟悉一下基本操作和UI界面，然后';
+    let index = 0;
+
+    chatArea.innerHTML += `
+      <div class="message message-ai">
+        <div class="message-ai-avatar">🌾</div>
+        <div style="flex:1;min-width:0;">
+          <div class="bubble bubble-ai" id="streamBubble"><span class="streaming-cursor"></span></div>
+        </div>
+      </div>
+    `;
+
+    const streamBubble = document.getElementById('streamBubble');
+
+    streamInterval = setInterval(() => {
+      if (index < partialText.length && isStreaming) {
+        const cursor = streamBubble.querySelector('.streaming-cursor');
+        const chunk = partialText.substring(index, index + 2);
+        if (cursor) cursor.insertAdjacentText('beforebegin', chunk);
+        index += 2;
+        scrollToBottom();
+      }
+    }, 50);
+
+    // Simulate user interrupt after 2s
+    setTimeout(() => {
+      stopStreaming();
+      chatArea.innerHTML += userBubbleHTML('等一下，M4怎么改比较好');
+      scrollToBottom();
+
+      setTimeout(() => {
+        chatArea.innerHTML += thinkingHTML();
+        scrollToBottom();
+        setTimeout(() => {
+          const thinking = document.getElementById('thinkingMsg');
+          if (thinking) thinking.remove();
+          chatArea.innerHTML += aiBubbleHTML(
+            'M4是新手最推荐的枪之一，稳定性好上手快。如果你预算不多的话，先把枪口和握把换了就行，性价比最高。要我给你推荐一套低成本方案吗？',
+            { quickReplies: ['好的推荐一下', '预算10万以内', '有没有免费方案'] }
+          );
+          scrollToBottom();
+        }, 1200);
+      }, 600);
+    }, 2000);
+
+  }, 500);
+}
+
+function demoError() {
+  chatArea.innerHTML = '';
+  recommendBar.style.display = 'none';
+  chatArea.innerHTML += userBubbleHTML('SR3M怎么改比较好');
+
+  setTimeout(() => {
+    chatArea.innerHTML += thinkingHTML();
+    scrollToBottom();
+  }, 300);
+
+  setTimeout(() => {
+    const thinking = document.getElementById('thinkingMsg');
+    if (thinking) thinking.remove();
+    chatArea.innerHTML += errorBubbleHTML();
+    scrollToBottom();
+  }, 2500);
+}
+
+function demoRetry() {
+  // Remove error, show thinking, then success
+  const errorMsg = chatArea.querySelector('.error-bubble').closest('.message');
+  if (errorMsg) errorMsg.remove();
+
+  chatArea.innerHTML += thinkingHTML();
+  scrollToBottom();
+
+  setTimeout(() => {
+    const thinking = document.getElementById('thinkingMsg');
+    if (thinking) thinking.remove();
+    chatArea.innerHTML += aiBubbleHTML(
+      'SR3M是一把很强的冲锋枪，近距离TTK非常快。改枪的话主要看你是想要<strong>压枪稳</strong>还是<strong>射速快</strong>，两个方向改法不太一样。你主要在什么场景用？',
+      { quickReplies: ['烽火近战', '全面战场', '都想要'] }
+    );
+    scrollToBottom();
+  }, 1500);
+}
+
+function demoCardLoading() {
+  chatArea.innerHTML = '';
+  recommendBar.style.display = 'none';
+  chatArea.innerHTML += userBubbleHTML('M4低预算改枪方案');
+
+  setTimeout(() => {
+    chatArea.innerHTML += `
+      <div class="message message-ai">
+        <div class="message-ai-avatar">🌾</div>
+        <div style="flex:1;min-width:0;">
+          <div class="bubble bubble-ai">M4低预算方案来了，这套大概8万就能搞定，新手用着很舒服👇</div>
+          <div class="skeleton skeleton-card" id="skeletonCard"></div>
+        </div>
+      </div>
+    `;
+    scrollToBottom();
+
+    // Replace skeleton with actual card after 1.5s
+    setTimeout(() => {
+      const skeleton = document.getElementById('skeletonCard');
+      if (skeleton) {
+        skeleton.outerHTML = gunBuildCardHTML() + `
+          <div class="feedback">
+            <button class="feedback-btn" onclick="this.classList.toggle('active-like'); showToast('感谢反馈')">👍</button>
+            <button class="feedback-btn" onclick="this.classList.toggle('active-dislike'); showToast('反馈已提交')">👎</button>
+          </div>
+          <div class="quick-replies">
+            <div class="quick-reply" onclick="sendQuick('有没有更便宜的版本？')">有没有更便宜的版本？</div>
+            <div class="quick-reply" onclick="sendQuick('配什么弹药？')">配什么弹药？</div>
+          </div>
+        `;
+        scrollToBottom();
+      }
+    }, 1500);
+  }, 800);
+}
+
+// === Init ===
+showWelcome();
+
+// Enter key to send
+inputField.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    handleSend();
+  }
+});
+
+// Scroll detection
+chatArea.addEventListener('scroll', () => {
+  const isNearBottom = chatArea.scrollHeight - chatArea.scrollTop - chatArea.clientHeight < 100;
+  if (!isNearBottom && isStreaming) {
+    scrollBtn.classList.add('show');
+  } else {
+    scrollBtn.classList.remove('show');
+  }
+});
+</script>
+</body>
+</html>
