@@ -500,6 +500,131 @@ body {
   color: var(--error);
 }
 
+/* === Hot QA Module === */
+.hot-qa {
+  margin-top: 16px;
+  width: 100%;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+}
+
+.hot-qa-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.hot-qa-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.hot-qa-title::before {
+  content: '🔥';
+  font-size: 14px;
+}
+
+.hot-qa-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.hot-qa-tabs::-webkit-scrollbar { display: none; }
+
+.hot-qa-tab {
+  flex-shrink: 0;
+  font-size: 11px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  color: var(--text-secondary);
+  background: var(--bg-input);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s;
+  border: none;
+}
+
+.hot-qa-tab.active {
+  background: var(--primary);
+  color: #fff;
+}
+
+.hot-qa-tab:hover:not(.active) {
+  color: var(--text);
+}
+
+.hot-qa-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hot-qa-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--bg-input);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.hot-qa-item:hover {
+  background: rgba(255, 106, 0, 0.08);
+}
+
+.hot-qa-item:active {
+  transform: scale(0.98);
+}
+
+.hot-qa-tag {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.hot-qa-tag.hot {
+  background: rgba(255, 68, 68, 0.15);
+  color: #FF4444;
+}
+
+.hot-qa-tag.new {
+  background: rgba(76, 175, 80, 0.15);
+  color: #4CAF50;
+}
+
+.hot-qa-tag.ending {
+  background: rgba(255, 152, 0, 0.15);
+  color: #FF9800;
+}
+
+.hot-qa-text {
+  flex: 1;
+  font-size: 12px;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hot-qa-count {
+  font-size: 10px;
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+}
+
 /* === Recommended Questions (above input) === */
 .recommend-bar {
   padding: 8px 16px;
@@ -831,6 +956,9 @@ body {
   <button class="demo-btn" onclick="demoInterrupt()">打断生成</button>
   <button class="demo-btn" onclick="demoError()">失败重试</button>
   <button class="demo-btn" onclick="demoCardLoading()">卡片加载</button>
+  <button class="demo-btn" onclick="demoExchange()">兑换推荐</button>
+  <button class="demo-btn" onclick="demoCraft()">制造推荐</button>
+  <button class="demo-btn" onclick="demoProfit()">赚钱汇总</button>
 </div>
 
 <div class="app">
@@ -893,6 +1021,59 @@ const scrollBtn = document.getElementById('scrollBtn');
 let isStreaming = false;
 let streamInterval = null;
 
+// === Hot QA Data ===
+const HOT_QUESTIONS = {
+  '综合': [
+    { tag: 'hot', tagText: '热', text: 'M4 怎么改最稳？', count: '2.1k' },
+    { tag: 'hot', tagText: '热', text: '今天兑换什么商品最赚？', count: '1.8k' },
+    { tag: 'hot', tagText: '热', text: '航天怎么跑比较安全？', count: '1.5k' },
+    { tag: 'ending', tagText: '急', text: '神奇收纳盒怎么开效率最高？', count: '1.1k' },
+  ],
+  '改枪': [
+    { tag: 'hot', tagText: '热', text: 'M4 怎么改最稳？', count: '2.1k' },
+    { tag: 'hot', tagText: '热', text: 'SR3M 近战腰射怎么配？', count: '982' },
+    { tag: 'new', tagText: '新', text: 'SG552 压枪改法', count: '756' },
+    { tag: 'hot', tagText: '热', text: '10万以内能改什么枪？', count: '634' },
+  ],
+  '地图': [
+    { tag: 'hot', tagText: '热', text: '航天怎么跑比较安全？', count: '1.5k' },
+    { tag: 'hot', tagText: '热', text: '锈湖纵横全出口位置', count: '892' },
+    { tag: 'hot', tagText: '热', text: '阿什兰高价值物资在哪？', count: '678' },
+    { tag: 'new', tagText: '新', text: 'S5 新增密室钥匙怎么获得', count: '512' },
+  ],
+  '活动': [
+    { tag: 'ending', tagText: '急', text: '神奇收纳盒怎么开效率最高？', count: '1.1k' },
+    { tag: 'hot', tagText: '热', text: '威龙年味食堂怎么拿满奖励', count: '845' },
+    { tag: 'new', tagText: '新', text: '下周有什么新活动？', count: '432' },
+    { tag: 'hot', tagText: '热', text: '现在有什么活动在进行？', count: '623' },
+  ],
+  '新手': [
+    { tag: 'hot', tagText: '热', text: '新手第一周该做什么？', count: '1.3k' },
+    { tag: 'hot', tagText: '热', text: '前期怎么赚钱快？', count: '987' },
+    { tag: 'hot', tagText: '热', text: '新手选什么干员？', count: '712' },
+    { tag: 'hot', tagText: '热', text: '灵敏度怎么调合适？', count: '534' },
+  ],
+};
+
+function renderHotQA(tab) {
+  const list = document.getElementById('hotQAList');
+  if (!list) return;
+  const items = HOT_QUESTIONS[tab] || [];
+  list.innerHTML = items.map(q => `
+    <div class="hot-qa-item" onclick="sendQuick('${q.text}')">
+      <span class="hot-qa-tag ${q.tag}">${q.tagText}</span>
+      <span class="hot-qa-text">${q.text}</span>
+      <span class="hot-qa-count">${q.count}</span>
+    </div>
+  `).join('');
+}
+
+function switchHotTab(el, tab) {
+  document.querySelectorAll('.hot-qa-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  renderHotQA(tab);
+}
+
 // === Utility Functions ===
 function autoResize(el) {
   el.style.height = 'auto';
@@ -951,6 +1132,21 @@ function welcomeHTML() {
           <div class="guide-card-icon">💬</div>
           <div class="guide-card-text">随便问问</div>
         </div>
+      </div>
+
+      <!-- 大家都在问 -->
+      <div class="hot-qa" id="hotQA">
+        <div class="hot-qa-header">
+          <span class="hot-qa-title">大家都在问</span>
+        </div>
+        <div class="hot-qa-tabs" id="hotQATabs">
+          <div class="hot-qa-tab active" onclick="switchHotTab(this, '综合')">综合热门</div>
+          <div class="hot-qa-tab" onclick="switchHotTab(this, '改枪')">改枪</div>
+          <div class="hot-qa-tab" onclick="switchHotTab(this, '地图')">地图</div>
+          <div class="hot-qa-tab" onclick="switchHotTab(this, '活动')">活动</div>
+          <div class="hot-qa-tab" onclick="switchHotTab(this, '新手')">新手</div>
+        </div>
+        <div class="hot-qa-list" id="hotQAList"></div>
       </div>
     </div>
   `;
@@ -1084,9 +1280,11 @@ function handleSend() {
 }
 
 function sendMessage(text) {
-  // Remove welcome section
+  // Remove welcome section and hot QA
   const welcome = document.getElementById('welcomeSection');
   if (welcome) welcome.style.display = 'none';
+  const hotQA = document.getElementById('hotQA');
+  if (hotQA) hotQA.style.display = 'none';
 
   // Add user bubble
   chatArea.innerHTML += userBubbleHTML(text);
@@ -1129,6 +1327,7 @@ function stopStreaming() {
 // === Demo Scenarios ===
 function showWelcome() {
   chatArea.innerHTML = welcomeHTML();
+  renderHotQA('综合');
   recommendBar.style.display = 'flex';
   stopStreaming();
 }
@@ -1385,6 +1584,124 @@ function demoCardLoading() {
       }
     }, 1500);
   }, 800);
+}
+
+function demoExchange() {
+  chatArea.innerHTML = '';
+  recommendBar.style.display = 'none';
+  chatArea.innerHTML += userBubbleHTML('今天兑换什么商品最赚？');
+
+  setTimeout(() => {
+    chatArea.innerHTML += thinkingHTML();
+    scrollToBottom();
+  }, 300);
+
+  setTimeout(() => {
+    const thinking = document.getElementById('thinkingMsg');
+    if (thinking) thinking.remove();
+    chatArea.innerHTML += aiBubbleHTML(
+      '根据今日军需处物价，兑换 <strong>M7 45发弹鼓</strong> 最赚 💰<br><br>' +
+      '📦 <strong>兑换物品</strong>：M7 45发弹鼓<br>' +
+      '🧾 <strong>所需材料</strong>：军用罐头×1 + 油漆×1<br>' +
+      '💵 <strong>可节省</strong>：<strong style="color:#4CAF50;">45,903 哈夫币</strong><br><br>' +
+      '这两个材料都不贵，罐头跑航天很容易捡到，油漆在跳蚤市场买也不亏。兑换完直接卖或者自用都划算～',
+      {
+        quickReplies: ['还有其他推荐吗？', '罐头在哪刷？', '弹鼓现在能卖多少？']
+      }
+    );
+    scrollToBottom();
+  }, 1800);
+}
+
+function demoCraft() {
+  chatArea.innerHTML = '';
+  recommendBar.style.display = 'none';
+  chatArea.innerHTML += userBubbleHTML('推荐制造什么物品');
+
+  setTimeout(() => {
+    chatArea.innerHTML += thinkingHTML();
+    scrollToBottom();
+  }, 300);
+
+  setTimeout(() => {
+    const thinking = document.getElementById('thinkingMsg');
+    if (thinking) thinking.remove();
+    chatArea.innerHTML += aiBubbleHTML(
+      '根据今日物价情况，各制造台推荐如下 👇<br><br>' +
+      '🔧 <strong>技术中心</strong><br>' +
+      '推荐制造：<strong>多用途战术增高架</strong><br>' +
+      '收益约 <strong style="color:#4CAF50;">2,408 哈夫币/h</strong><br><br>' +
+      '🛠️ <strong>工作台</strong><br>' +
+      '推荐制造：<strong>5.56×45mm M855A1 APC+</strong><br>' +
+      '收益约 <strong style="color:#4CAF50;">30,902 哈夫币/h</strong>（今日最高）<br><br>' +
+      '💊 <strong>制药台</strong><br>' +
+      '推荐制造：<strong>体能强化剂</strong><br>' +
+      '收益约 <strong style="color:#4CAF50;">4,767 哈夫币/h</strong><br><br>' +
+      '🛡️ <strong>防具台</strong><br>' +
+      '推荐制造：<strong>精英防弹背心</strong><br>' +
+      '收益约 <strong style="color:#4CAF50;">19,825 哈夫币/h</strong><br><br>' +
+      '工作台的 M855A1 弹药收益最高，优先开工。防具台的防弹背心也不错，材料容易搞到。',
+      {
+        quickReplies: ['M855A1需要什么材料？', '制造时间分别多久？', '今天物价有什么波动？']
+      }
+    );
+    scrollToBottom();
+  }, 1800);
+}
+
+function demoProfit() {
+  chatArea.innerHTML = '';
+  recommendBar.style.display = 'none';
+  chatArea.innerHTML += userBubbleHTML('军需处和特勤处有什么赚钱推荐');
+
+  setTimeout(() => {
+    chatArea.innerHTML += thinkingHTML();
+    scrollToBottom();
+  }, 300);
+
+  // 第一段：军需处
+  setTimeout(() => {
+    const thinking = document.getElementById('thinkingMsg');
+    if (thinking) thinking.remove();
+    chatArea.innerHTML += aiBubbleHTML(
+      '帮你看了下今日物价，先说 <strong>军需处</strong> 的兑换推荐 👇<br><br>' +
+      '📦 兑换 <strong>M7 45发弹鼓</strong><br>' +
+      '所需材料：军用罐头×1 + 油漆×1<br>' +
+      '可节省 <strong style="color:#4CAF50;">45,903 哈夫币</strong><br><br>' +
+      '📦 兑换 <strong>AACPC 防弹背心</strong><br>' +
+      '所需材料：轻质钢板×2 + 凯夫拉布×1<br>' +
+      '可节省 <strong style="color:#4CAF50;">32,100 哈夫币</strong><br><br>' +
+      '📦 兑换 <strong>5.56 M856A1 弹药箱</strong><br>' +
+      '所需材料：铜锭×1 + 火药×1<br>' +
+      '可节省 <strong style="color:#4CAF50;">18,750 哈夫币</strong><br><br>' +
+      '弹鼓最赚，材料也好搞，优先兑换。',
+      {
+        showFeedback: false,
+        quickReplies: []
+      }
+    );
+    scrollToBottom();
+  }, 1800);
+
+  // 第二段：特勤处
+  setTimeout(() => {
+    chatArea.innerHTML += aiBubbleHTML(
+      '再看 <strong>特勤处</strong> 的制造推荐 🏭<br><br>' +
+      '🛠️ <strong>工作台</strong> — 5.56×45mm M855A1 APC+<br>' +
+      '收益约 <strong style="color:#4CAF50;">30,902 哈夫币/h</strong>（今日最高⭐）<br><br>' +
+      '🛡️ <strong>防具台</strong> — 精英防弹背心<br>' +
+      '收益约 <strong style="color:#4CAF50;">19,825 哈夫币/h</strong><br><br>' +
+      '💊 <strong>制药台</strong> — 体能强化剂<br>' +
+      '收益约 <strong style="color:#4CAF50;">4,767 哈夫币/h</strong><br><br>' +
+      '🔧 <strong>技术中心</strong> — 多用途战术增高架<br>' +
+      '收益约 <strong style="color:#4CAF50;">2,408 哈夫币/h</strong><br><br>' +
+      '建议工作台先开 M855A1，制造完马上挂防弹背心，两个搭着来收益最大化～',
+      {
+        quickReplies: ['M855A1需要什么材料？', '军需处材料哪里刷？', '还有其他赚钱方法吗？']
+      }
+    );
+    scrollToBottom();
+  }, 3200);
 }
 
 // === Init ===
